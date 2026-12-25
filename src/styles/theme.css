@@ -1,0 +1,95 @@
+/* Nara palette (light/dark). globals.css maps these variables to Tailwind tokens.
+   White-label: override --primary, --ring, --sidebar-primary, --primary-soft,
+   --primary-ink, --sidebar-accent*, --chart-1. Status colours never change. */
+:root {
+  --radius: 0.625rem;
+  --background: #ffffff;
+  --foreground: #1c1e2b;
+  --card: #ffffff;
+  --card-foreground: #1c1e2b;
+  --popover: #ffffff;
+  --popover-foreground: #1c1e2b;
+  --primary: #5347ce;
+  --primary-foreground: #ffffff;
+  --secondary: #eef0f4;
+  --secondary-foreground: #1c1e2b;
+  --muted: #eef0f4;
+  --muted-foreground: #5e6375;
+  --accent: #f1f2f6;
+  --accent-foreground: #1c1e2b;
+  --destructive: #b9282e;
+  --destructive-foreground: #ffffff;
+  --border: #e5e7ee;
+  --input: #d5d8e2;
+  --ring: #5347ce;
+  --chart-1: #5347ce;
+  --chart-2: #2ba59a;
+  --chart-3: #e58a2e;
+  --chart-4: #a79df6;
+  --chart-5: #d9506a;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #5e6375;
+  --sidebar-primary: #5347ce;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #eeedfb;
+  --sidebar-accent-foreground: #3b30a6;
+  --sidebar-border: #e5e7ee;
+  --sidebar-ring: #5347ce;
+  --canvas: #f3f4f7;
+  --subtle: #f8f9fb;
+  --subtle-foreground: #686d80;
+  --primary-soft: #eeedfb;
+  --primary-ink: #3b30a6;
+  --success: #0b7468;
+  --success-soft: #e4f6f3;
+  --warning: #8a560c;
+  --warning-soft: #fff5df;
+  --destructive-soft: #fdeded;
+  --destructive-ink: #b9282e;
+}
+
+.dark {
+  --background: #171824;
+  --foreground: #ecedf3;
+  --card: #171824;
+  --card-foreground: #ecedf3;
+  --popover: #1c1d2b;
+  --popover-foreground: #ecedf3;
+  --primary: #8f86f0;
+  --primary-foreground: #14151f;
+  --secondary: #232433;
+  --secondary-foreground: #ecedf3;
+  --muted: #232433;
+  --muted-foreground: #a3a7b8;
+  --accent: #232433;
+  --accent-foreground: #ecedf3;
+  --destructive: #f0646a;
+  --destructive-foreground: #14151f;
+  --border: #2a2c3b;
+  --input: #343647;
+  --ring: #8f86f0;
+  --chart-1: #8f86f0;
+  --chart-2: #3dbfb2;
+  --chart-3: #f0a04b;
+  --chart-4: #5a50c8;
+  --chart-5: #e46f86;
+  --sidebar: #171824;
+  --sidebar-foreground: #a3a7b8;
+  --sidebar-primary: #8f86f0;
+  --sidebar-primary-foreground: #14151f;
+  --sidebar-accent: #262250;
+  --sidebar-accent-foreground: #c9c3ff;
+  --sidebar-border: #2a2c3b;
+  --sidebar-ring: #8f86f0;
+  --canvas: #0f1017;
+  --subtle: #1c1d2b;
+  --subtle-foreground: #9095a8;
+  --primary-soft: #262250;
+  --primary-ink: #c9c3ff;
+  --success: #5fd3be;
+  --success-soft: #0f2c29;
+  --warning: #f2be6b;
+  --warning-soft: #33270f;
+  --destructive-soft: #3a1719;
+  --destructive-ink: #ff8f94;
+}
