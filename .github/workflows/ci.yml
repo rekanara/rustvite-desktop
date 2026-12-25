@@ -1,0 +1,96 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  fe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm audit
+      # The build also generates the route tree that lint and typecheck need.
+      - run: pnpm build
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+
+  # Linux is not shipped yet, but checking on it keeps that door open.
+  rust:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: src-tauri } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - uses: taiki-e/install-action@f3a5dec8ce3745cc672898b7480dc5425573cb87 # v2.91.8
+        with: { tool: "cargo-deny,cargo-audit" }
+      - run: cargo fmt --check
+      # The Tauri macros embed the frontend, so the folder has to exist.
+      - run: mkdir -p ../dist
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
+      - run: cargo deny check
+      - run: cargo audit
+      - name: Offline query data (.sqlx) matches the queries
+        run: |
+          cargo install sqlx-cli --version 0.9.1 --locked --no-default-features --features sqlite
+          sqlx database setup -D sqlite:prepare.db
+          cargo sqlx prepare --check -D sqlite:prepare.db -- --all-targets
+
+  # File swapping during a restore behaves differently per OS, so test on both.
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {
+              os: macos-latest,
+              targets: "aarch64-apple-darwin x86_64-apple-darwin",
+              args: "--target universal-apple-darwin",
+            }
+          - { os: windows-latest, targets: "", args: "" }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+        with: { rust-targets: "${{ matrix.targets }}" }
+      - run: pnpm build
+      - run: cargo clippy --locked --all-targets -- -D warnings
+        working-directory: src-tauri
+      - run: cargo test --locked
+        working-directory: src-tauri
+      - run: pnpm tauri build ${{ matrix.args }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installers-${{ runner.os }}
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            src-tauri/target/**/bundle/dmg/*.dmg
+            src-tauri/target/**/bundle/msi/*.msi
+            src-tauri/target/**/bundle/nsis/*.exe
+
+  # The real app, driven through WebDriver. macOS has no WebDriver for WKWebView.
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - run: sudo apt-get install -y webkit2gtk-driver xvfb dbus-x11
+      - run: cargo install tauri-driver --version 2.2.0 --locked
+      - run: pnpm tauri build --debug --no-bundle
+      - run: xvfb-run -a dbus-run-session -- pnpm test:e2e

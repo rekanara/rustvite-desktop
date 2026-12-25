@@ -1,0 +1,131 @@
+# Push a tag like v1.2.3 to build, sign and publish. Every signing step is
+# skipped when its secrets are missing; see "Release" in the README.
+name: Release
+on:
+  push: { tags: ["v*"] }
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: The tag matches the version in package.json
+        run: test "$GITHUB_REF_NAME" = "v$(jq -r .version package.json)"
+      - name: The updater key pair is complete
+        env:
+          PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          pubkey=$(jq -r .plugins.updater.pubkey src-tauri/tauri.conf.json)
+          if [ -n "$PRIVATE_KEY" ] && [ -z "$pubkey" ]; then
+            echo "::error::TAURI_SIGNING_PRIVATE_KEY is set but plugins.updater.pubkey is empty"; exit 1
+          fi
+          if [ -z "$PRIVATE_KEY" ] && [ -n "$pubkey" ]; then
+            echo "::error::plugins.updater.pubkey is set but TAURI_SIGNING_PRIVATE_KEY is missing, so installed apps could not update"; exit 1
+          fi
+
+  publish:
+    needs: check
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      # One at a time: both jobs add to the same draft and the same latest.json.
+      max-parallel: 1
+      matrix:
+        include:
+          - {
+              os: macos-latest,
+              targets: "aarch64-apple-darwin x86_64-apple-darwin",
+              args: "--target universal-apple-darwin",
+            }
+          - { os: windows-latest, targets: "", args: "" }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+        with: { rust-targets: "${{ matrix.targets }}" }
+
+      # Tauri treats a variable that is set but empty as a broken secret, so only
+      # complete sets are exported.
+      - name: macOS signing and notarization
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          ID: ${{ secrets.APPLE_ID }}
+          PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          put() { printf '%s<<__EOV__\n%s\n__EOV__\n' "$1" "$2" >> "$GITHUB_ENV"; }
+          if [ -z "$CERTIFICATE" ]; then
+            echo "::warning::No Apple certificate: the app is only ad-hoc signed"; exit 0
+          fi
+          put APPLE_CERTIFICATE "$CERTIFICATE"
+          put APPLE_CERTIFICATE_PASSWORD "$CERTIFICATE_PASSWORD"
+          put APPLE_SIGNING_IDENTITY "$IDENTITY"
+          if [ -z "$ID" ]; then
+            echo "::warning::No Apple ID: the app is signed but not notarized"; exit 0
+          fi
+          put APPLE_ID "$ID"
+          put APPLE_PASSWORD "$PASSWORD"
+          put APPLE_TEAM_ID "$TEAM_ID"
+
+      - name: Windows signing
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
+          CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: |
+          if (-not $env:CERTIFICATE) {
+            Write-Output "::warning::No Windows certificate: the installers are unsigned"; exit 0
+          }
+          $pfx = Join-Path $env:RUNNER_TEMP "certificate.pfx"
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:CERTIFICATE))
+          $password = ConvertTo-SecureString $env:CERTIFICATE_PASSWORD -AsPlainText -Force
+          $cert = Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\CurrentUser\My -Password $password
+          Remove-Item $pfx
+          "WINDOWS_THUMBPRINT=$($cert.Thumbprint)" >> $env:GITHUB_ENV
+
+      - name: Updater signing
+        shell: bash
+        env:
+          PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          put() { printf '%s<<__EOV__\n%s\n__EOV__\n' "$1" "$2" >> "$GITHUB_ENV"; }
+          if [ -z "$PRIVATE_KEY" ]; then
+            echo "::warning::No updater key: installed apps will not update themselves"
+          else
+            put TAURI_SIGNING_PRIVATE_KEY "$PRIVATE_KEY"
+            put TAURI_SIGNING_PRIVATE_KEY_PASSWORD "$PRIVATE_KEY_PASSWORD"
+          fi
+          jq -n --arg key "$PRIVATE_KEY" --arg thumbprint "${WINDOWS_THUMBPRINT:-}" '
+            {bundle: ({createUpdaterArtifacts: ($key != "")}
+              + if $thumbprint == "" then {} else {windows: {
+                  certificateThumbprint: $thumbprint,
+                  digestAlgorithm: "sha256",
+                  timestampUrl: "http://timestamp.digicert.com"}} end)}' > src-tauri/release.conf.json
+
+      - uses: tauri-apps/tauri-action@2bdb93444bec41549fade7826d20ae1631b599eb # v1.0.1
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: ${{ github.ref_name }}
+          generateReleaseNotes: true
+          # A person checks the installers, then publishes. Apps see the update
+          # only after that, because the endpoint points at the latest release.
+          releaseDraft: true
+          uploadUpdaterJson: ${{ env.TAURI_SIGNING_PRIVATE_KEY != '' }}
+          updaterJsonPreferNsis: true
+          args: --config src-tauri/release.conf.json ${{ matrix.args }}
