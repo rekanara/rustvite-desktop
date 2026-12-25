@@ -1,0 +1,10 @@
+dist
+node_modules
+pnpm-lock.yaml
+src-tauri/target
+src-tauri/gen
+src-tauri/permissions
+src-tauri/.sqlx
+src-tauri/windows-app-manifest.xml
+src/routeTree.gen.ts
+src/lib/bindings.ts

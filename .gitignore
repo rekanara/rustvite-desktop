@@ -1,0 +1,8 @@
+node_modules
+dist
+*.local
+.env
+.DS_Store
+# Updater private keys must never be committed.
+*.key
+*.key.pub

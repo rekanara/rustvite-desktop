@@ -1,0 +1,6 @@
+# LF everywhere. This also protects data: sqlx checksums the migration files, so
+# CRLF on Windows builds would reject databases and backups made on macOS.
+* text=auto eol=lf
+*.png binary
+*.icns binary
+*.ico binary
