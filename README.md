@@ -1,32 +1,34 @@
 # rustvite-desktop
 
-Template aplikasi desktop yang berjalan sepenuhnya di komputer pengguna: tanpa server, tanpa login. Dibuat dengan Tauri 2 (Rust), SQLite, dan Vite + React + TypeScript. Tampilannya sekeluarga dengan `govite-fullstack`.
+English | [Bahasa Indonesia](README.id.md)
 
-| Terang                                                          | Gelap                                                         |
+A template for desktop apps that run entirely on the user's computer: no server, no login. Built with Tauri 2 (Rust), SQLite, and Vite + React + TypeScript. For macOS and Windows.
+
+| Light                                                           | Dark                                                          |
 | --------------------------------------------------------------- | ------------------------------------------------------------- |
-| ![Dasbor, tema terang](docs/screenshots/dashboard-light.png)    | ![Dasbor, tema gelap](docs/screenshots/dashboard-dark.png)    |
-| ![Catatan, tema terang](docs/screenshots/notes-light.png)       | ![Catatan, tema gelap](docs/screenshots/notes-dark.png)       |
-| ![Pengaturan, tema terang](docs/screenshots/settings-light.png) | ![Pengaturan, tema gelap](docs/screenshots/settings-dark.png) |
+| ![Dashboard, light theme](docs/screenshots/dashboard-light.png) | ![Dashboard, dark theme](docs/screenshots/dashboard-dark.png) |
+| ![Notes, light theme](docs/screenshots/notes-light.png)         | ![Notes, dark theme](docs/screenshots/notes-dark.png)         |
+| ![Settings, light theme](docs/screenshots/settings-light.png)   | ![Settings, dark theme](docs/screenshots/settings-dark.png)   |
 
-Isinya:
+What you get:
 
-- Dasbor, menu samping, palet perintah (Cmd/Ctrl+K), tema terang/gelap/sistem, bahasa Indonesia dan Inggris.
-- Satu contoh CRUD lengkap (Catatan): cari, saring, urut, halaman, validasi di dua sisi, hapus dan pulihkan.
-- Cadangan dan pemulihan database, ekspor CSV dan XLSX.
-- Pembaruan otomatis bertanda tangan, log ke berkas, Sentry opsional.
-- Satu instans, posisi jendela diingat, ikon tray, menu native, skema deep link `rustvite://`.
+- Dashboard, sidebar, command palette (Cmd/Ctrl+K), light/dark/system theme, Indonesian (default) and English.
+- One complete CRUD example (Notes): search, filter, sort, paging, validation on both sides, delete and restore.
+- Database backup and restore, CSV and XLSX export.
+- Signed automatic updates, log files, optional Sentry.
+- Single instance, remembered window position, tray icon, native menus, a `rustvite://` deep link scheme.
 
-## Mulai
+## Getting started
 
-Perlu Node 22.18+ (atau 24), pnpm, Rust (versinya dipasang otomatis dari `src-tauri/rust-toolchain.toml`), dan [prasyarat Tauri](https://v2.tauri.app/start/prerequisites/).
+You need Node 22.18+ (or 24), pnpm, Rust (the version in `src-tauri/rust-toolchain.toml` is installed automatically), and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/).
 
 ```sh
 pnpm install
-pnpm tauri dev      # jalankan
-pnpm tauri build    # buat installer di src-tauri/target/release/bundle
+pnpm tauri dev      # run
+pnpm tauri build    # build an installer into src-tauri/target/release/bundle
 ```
 
-Pemeriksaan:
+Checks:
 
 ```sh
 pnpm build && pnpm lint && pnpm typecheck && pnpm test && pnpm audit
@@ -35,134 +37,138 @@ cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
 cargo deny check && cargo audit
 ```
 
-## Memulai produk baru
+## Starting a new product
 
-Ganti nilai berikut. Identifier menentukan lokasi data, jadi jangan diubah setelah rilis pertama.
+Replace these values. The identifier decides where data is stored, so don't change it after the first release.
 
-| Yang diganti                                                                    | Tempat                                                                           |
-| ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `productName`, `identifier`, `title`, `copyright`, skema deep link, `endpoints` | `src-tauri/tauri.conf.json`                                                      |
-| Nama paket dan versi (keduanya harus sama)                                      | `package.json`, `src-tauri/Cargo.toml`                                           |
-| Nama di menu samping dan `<title>`                                              | `src/features/shell/app-sidebar.tsx`, `index.html`                               |
-| `native.menu.about`, `native.backup.fileName`                                   | `src/locales/*.json`                                                             |
-| Ikon                                                                            | ubah `src-tauri/icons/icon.svg`, lalu `pnpm tauri icon src-tauri/icons/icon.svg` |
-| Warna                                                                           | `src/styles/theme.css`                                                           |
+| What                                                                             | Where                                                                            |
+| -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `productName`, `identifier`, `title`, `copyright`, deep link scheme, `endpoints` | `src-tauri/tauri.conf.json`                                                      |
+| Package name and version (the versions must match)                               | `package.json`, `src-tauri/Cargo.toml`                                           |
+| Name in the sidebar and `<title>`                                                | `src/features/shell/app-sidebar.tsx`, `index.html`                               |
+| `native.menu.about`, `native.backup.fileName`                                    | `src/locales/*.json`                                                             |
+| Icon                                                                             | edit `src-tauri/icons/icon.svg`, then `pnpm tauri icon src-tauri/icons/icon.svg` |
+| Colors                                                                           | `src/styles/theme.css`                                                           |
 
-## Susunan
+## Layout
 
 ```
 src/                    frontend
-  routes/               rute (tipis)
-  features/<nama>/      halaman dan hook per fitur
-  components/ui/        komponen shadcn
-  lib/bindings.ts       klien IPC bertipe, dibuat dari Rust
+  routes/               routes (thin)
+  features/<name>/      pages and hooks per feature
+  components/ui/        shadcn components
+  lib/bindings.ts       typed IPC client, generated from Rust
   locales/              id.json, en.json
 src-tauri/
-  src/lib.rs            titik masuk, daftar command, setup
-  src/notes/            contoh fitur: commands -> service -> repo
-  src/db.rs, backup.rs  database, cadangan, pemulihan
-  migrations/           skema SQL
-  capabilities/         izin jendela
-e2e/                    uji aplikasi asli lewat WebDriver
+  src/lib.rs            entry point, command list, setup
+  src/notes/            example feature: commands -> service -> repo
+  src/db.rs, backup.rs  database, backup, restore
+  migrations/           SQL schema
+  capabilities/         window permissions
+e2e/                    tests the real app through WebDriver
 ```
 
-## Menambah fitur baru
+## Adding a feature
 
-Contoh: `tasks`, dengan menyalin `notes`.
+Example: `tasks`, by copying `notes`.
 
-1. Buat `src-tauri/migrations/0002_tasks.sql`. Pertahankan `id`, `created_at`, `updated_at`, `deleted_at`.
-2. Salin `src-tauri/src/notes/` ke `src-tauri/src/tasks/`, sesuaikan `model`, `repo`, `service`, `commands`.
-3. Daftarkan command di `ipc()` (`lib.rs`), `COMMANDS` (`build.rs`), dan `capabilities/default.json`. Ada tes yang gagal bila salah satu terlewat.
-4. Jalankan `pnpm db:prepare`, lalu `pnpm gen:bindings`. Perintah pertama perlu `cargo install sqlx-cli --version 0.9.1 --no-default-features --features sqlite`.
-5. Salin `src/features/notes/` ke `src/features/tasks/`, buat `src/routes/tasks.tsx`, dan tambahkan menu di `src/features/shell/nav.tsx`.
-6. Tambahkan teks di `src/locales/id.json` dan `en.json`.
+1. Create `src-tauri/migrations/0002_tasks.sql`. Keep `id`, `created_at`, `updated_at` and `deleted_at`.
+2. Copy `src-tauri/src/notes/` to `src-tauri/src/tasks/` and adapt `model`, `repo`, `service` and `commands`.
+3. Register the commands in `ipc()` (`lib.rs`), `COMMANDS` (`build.rs`) and `capabilities/default.json`. A test fails if one is missing.
+4. Run `pnpm db:prepare`, then `pnpm gen:bindings`. The first one needs `cargo install sqlx-cli --version 0.9.1 --no-default-features --features sqlite`.
+5. Copy `src/features/notes/` to `src/features/tasks/`, create `src/routes/tasks.tsx`, and add a menu item in `src/features/shell/nav.tsx`.
+6. Add the texts to `src/locales/id.json` and `en.json`.
 
-Skema sudah siap untuk sinkronisasi (UUIDv7, waktu ubah, hapus lunak, lapisan repo), tetapi mesin sinkronisasinya memang belum ada.
+The schema is ready for sync (UUIDv7, update times, soft delete, a repo layer), but there is deliberately no sync engine.
 
-## Data pengguna
+## User data
 
 |      | macOS                                                        | Windows                                            |
 | ---- | ------------------------------------------------------------ | -------------------------------------------------- |
 | Data | `~/Library/Application Support/id.rekanara.rustvite-desktop` | `%APPDATA%\id.rekanara.rustvite-desktop`           |
-| Log  | `~/Library/Logs/id.rekanara.rustvite-desktop`                | `%LOCALAPPDATA%\id.rekanara.rustvite-desktop\logs` |
+| Logs | `~/Library/Logs/id.rekanara.rustvite-desktop`                | `%LOCALAPPDATA%\id.rekanara.rustvite-desktop\logs` |
 
-`app.db` adalah databasenya. Lokasinya juga tampil di halaman Pengaturan. Log berganti berkas tiap 5 MB dan menyimpan 5 berkas terakhir. Database tidak dienkripsi: siapa pun yang bisa membuka akun komputer itu bisa membacanya.
+`app.db` is the database. The Settings page shows its location too. Logs rotate every 5 MB and the last 5 files are kept. The database is not encrypted: anyone who can open that computer account can read it.
 
-### Cadangan dan pemulihan
+### Backup and restore
 
-- **Cadangan** membuat satu berkas `.db` yang utuh, aman dilakukan saat aplikasi dipakai.
-- **Pemulihan** mengganti semua data, termasuk tema dan bahasa. Berkas diperiksa dulu pada salinan: keutuhan, versi, skema, dan relasi. Cadangan dari versi lama dinaikkan otomatis; dari versi lebih baru ditolak.
-- Sebelum diganti, database lama disalin ke `safety-copies/` di folder data. Salinan ini bisa dipulihkan seperti cadangan biasa dan tidak pernah dihapus otomatis.
-- Bila database rusak, aplikasi tetap terbuka dan menawarkan pemulihan.
+- **Backup** writes one complete `.db` file and is safe while the app is in use.
+- **Restore** replaces all data, including theme and language. The file is first checked on a copy: integrity, version, schema and relations. Backups from older versions are upgraded automatically; those from newer versions are refused.
+- Before the swap, the old database is copied to `safety-copies/` in the data folder. These copies can be restored like any backup and are never deleted automatically.
+- If the database is damaged, the app still opens and offers a restore.
 
-## Rilis
+## Release
 
-1. Samakan versi di `package.json` dan `src-tauri/Cargo.toml`, lalu commit.
+1. Set the same version in `package.json` and `src-tauri/Cargo.toml`, then commit.
 2. `git tag v1.2.3 && git push origin v1.2.3`.
-3. `release.yml` membuat installer macOS (universal) dan Windows, lalu mengisi rilis **draf**.
-4. Uji installernya, lalu terbitkan draf itu. Pengguna baru melihat pembaruan setelah diterbitkan.
+3. `release.yml` builds the macOS (universal) and Windows installers and fills a **draft** release.
+4. Test the installers, then publish the draft. Users only see the update once it is published.
 
-Tahap tanda tangan yang secret-nya belum ada akan dilewati dengan peringatan.
+Signing steps whose secrets are missing are skipped with a warning.
 
-### Kunci pembaruan otomatis
+### Update key
 
-Pembaruan mati sampai kunci publik diisi. Buat sekali per produk:
+Updates are off until the public key is set. Create one key per product:
 
 ```sh
-pnpm tauri signer generate -w ~/.tauri/nama-produk.key
+pnpm tauri signer generate -w ~/.tauri/product-name.key
 ```
 
-1. Isi `plugins.updater.pubkey` di `tauri.conf.json` dengan isi berkas `.key.pub`.
-2. Simpan isi berkas `.key` di secret `TAURI_SIGNING_PRIVATE_KEY` dan sandinya di `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`.
-3. Simpan cadangan kunci privat di tempat aman. Bila hilang, aplikasi yang sudah terpasang tidak bisa diperbarui lagi.
+1. Put the contents of the `.key.pub` file in `plugins.updater.pubkey` in `tauri.conf.json`.
+2. Store the contents of the `.key` file in the `TAURI_SIGNING_PRIVATE_KEY` secret and its password in `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`.
+3. Keep a backup of the private key somewhere safe. If it is lost, installed apps can no longer be updated.
 
-Aplikasi membaca `latest.json` tanpa login, jadi rilis GitHub harus publik. Untuk repo privat, taruh `latest.json` dan installer di hosting publik, lalu ubah `endpoints` dan alamat unduhan di dalam `latest.json`.
+The app reads `latest.json` without logging in, so the GitHub release must be public. For a private repo, put `latest.json` and the installers on public hosting, then change `endpoints` and the download URLs inside `latest.json`.
 
-### Tanda tangan macOS dan notarisasi
+### macOS signing and notarization
 
-Perlu akun Apple Developer dan sertifikat "Developer ID Application".
+You need an Apple Developer account and a "Developer ID Application" certificate.
 
-| Secret                                        | Isi                                                    |
-| --------------------------------------------- | ------------------------------------------------------ |
-| `APPLE_CERTIFICATE`                           | berkas `.p12` dalam base64: `base64 -i sertifikat.p12` |
-| `APPLE_CERTIFICATE_PASSWORD`                  | sandi `.p12`                                           |
-| `APPLE_SIGNING_IDENTITY`                      | misalnya `Developer ID Application: Nama (TEAMID)`     |
-| `APPLE_ID`, `APPLE_PASSWORD`, `APPLE_TEAM_ID` | untuk notarisasi; sandinya app-specific password       |
+| Secret                                        | Contents                                                   |
+| --------------------------------------------- | ---------------------------------------------------------- |
+| `APPLE_CERTIFICATE`                           | the `.p12` file in base64: `base64 -i certificate.p12`     |
+| `APPLE_CERTIFICATE_PASSWORD`                  | the `.p12` password                                        |
+| `APPLE_SIGNING_IDENTITY`                      | for example `Developer ID Application: Name (TEAMID)`      |
+| `APPLE_ID`, `APPLE_PASSWORD`, `APPLE_TEAM_ID` | for notarization; the password is an app-specific password |
 
-Tanpa secret ini aplikasi hanya ditandatangani ad-hoc. macOS akan memblokirnya saat pertama dibuka; pengguna harus mengizinkannya di System Settings > Privacy & Security.
+Without these secrets the app is only signed ad hoc. macOS blocks it the first time it is opened, and the user has to allow it in System Settings > Privacy & Security.
 
-### Tanda tangan Windows
+### Windows signing
 
-| Secret                         | Isi                        |
-| ------------------------------ | -------------------------- |
-| `WINDOWS_CERTIFICATE`          | berkas `.pfx` dalam base64 |
-| `WINDOWS_CERTIFICATE_PASSWORD` | sandi `.pfx`               |
+| Secret                         | Contents                  |
+| ------------------------------ | ------------------------- |
+| `WINDOWS_CERTIFICATE`          | the `.pfx` file in base64 |
+| `WINDOWS_CERTIFICATE_PASSWORD` | the `.pfx` password       |
 
-Sertifikat baru biasanya disimpan di HSM dan tidak bisa diekspor ke `.pfx`. Untuk itu pakai [`signCommand`](https://v2.tauri.app/distribute/sign/windows/), misalnya dengan Azure Trusted Signing. Tanpa tanda tangan, SmartScreen menampilkan peringatan.
+New certificates usually live in an HSM and can't be exported to `.pfx`. Use [`signCommand`](https://v2.tauri.app/distribute/sign/windows/) for those, for example with Azure Trusted Signing. Without a signature, SmartScreen shows a warning.
 
 ### Sentry
 
-Isi secret `SENTRY_DSN`. Nilainya ditanam saat build; tanpa itu Sentry mati. Nama komputer tidak ikut dikirim.
+Set the `SENTRY_DSN` secret. It is embedded at build time; without it Sentry is off. The computer name is not sent.
 
-## Keamanan
+## Security
 
-- Jendela hanya boleh memanggil command yang tercantum di `capabilities/default.json`. Tidak ada izin berkas, dialog, atau shell; semuanya dilakukan Rust.
-- CSP melarang semua konten dari luar, dan jendela tidak bisa berpindah ke alamat lain. `style-src` memakai `'unsafe-inline'` karena Radix dan Sonner memasang gaya saat berjalan.
-- Jangan commit kunci privat. `*.key` sudah diabaikan git.
+- The window can only call the commands listed in `capabilities/default.json`. It has no file, dialog or shell permission; Rust does all of that.
+- The CSP blocks all outside content, and the window can't navigate to another address. `style-src` uses `'unsafe-inline'` because Radix and Sonner add styles at runtime.
+- Never commit a private key. Git already ignores `*.key`.
 
 ## Linux
 
-CI sudah mengompilasi, menguji, dan menjalankan e2e aplikasi ini di Linux. Untuk merilisnya, tambahkan `ubuntu-latest` ke matrix `build` dan `publish`; hasilnya `.deb`, `.rpm`, dan AppImage. Bila desktop tidak punya tray, aplikasi keluar saat jendela ditutup.
+CI compiles the app on Linux, tests it and runs the end-to-end tests there. To release for Linux, add `ubuntu-latest` to the `build` and `publish` matrices; this produces a `.deb`, an `.rpm` and an AppImage. If the desktop has no tray, the app quits when its window is closed.
 
 ## Mobile
 
-Titik masuknya sudah sesuai (`run()` di `lib.rs`), dan plugin khusus desktop (`updater`, `single-instance`, `window-state`, `opener`) tidak ikut dikompilasi. Langkahnya:
+The entry point is ready (`run()` in `lib.rs`), and the desktop-only plugins (`updater`, `single-instance`, `window-state`, `opener`) are not compiled in. The steps:
 
-1. `pnpm tauri android init` atau `pnpm tauri ios init`. Folder `src-tauri/gen` saat ini diabaikan git; hapus barisnya dari `.gitignore` agar proyek mobile tersimpan.
-2. Tambahkan `plugins.deep-link.mobile` di `tauri.conf.json`.
-3. Sesuaikan `dialogs.rs`: Android memberi alamat `content://`, bukan path, sehingga cadangan dan ekspor perlu menulis lewat `tauri-plugin-fs`.
-4. Pembaruan dilakukan lewat toko aplikasi.
+1. `pnpm tauri android init` or `pnpm tauri ios init`. Git currently ignores `src-tauri/gen`; remove that line from `src-tauri/.gitignore` so the mobile project is kept.
+2. Add `plugins.deep-link.mobile` to `tauri.conf.json`.
+3. Adapt `dialogs.rs`: Android returns a `content://` address instead of a path, so backup and export have to write through `tauri-plugin-fs`.
+4. Updates go through the app stores.
 
-## Lisensi
+## Contributing
 
-MIT
+See [CONTRIBUTING.md](CONTRIBUTING.md). Report vulnerabilities through [SECURITY.md](SECURITY.md), not a public issue.
+
+## License
+
+[MIT](LICENSE)
