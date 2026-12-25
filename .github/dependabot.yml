@@ -1,0 +1,21 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly }
+    groups:
+      npm: { update-types: [minor, patch] }
+
+  - package-ecosystem: cargo
+    directory: /src-tauri
+    schedule: { interval: weekly }
+    groups:
+      # Pre-releases pinned to each other: they only work as a set.
+      specta: { patterns: ["*specta*"] }
+      cargo: { update-types: [minor, patch] }
+
+  - package-ecosystem: github-actions
+    directories: [/, /.github/actions/setup]
+    schedule: { interval: weekly }
+    groups:
+      actions: { patterns: ["*"] }
