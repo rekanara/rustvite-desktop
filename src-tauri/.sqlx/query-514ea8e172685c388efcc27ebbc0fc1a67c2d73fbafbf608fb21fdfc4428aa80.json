@@ -1,0 +1,42 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT\n             COUNT(*) FILTER (WHERE deleted_at IS NULL) AS \"total!: u32\",\n             COUNT(*) FILTER (WHERE deleted_at IS NULL AND is_pinned = 1) AS \"pinned!: u32\",\n             COUNT(*) FILTER (WHERE deleted_at IS NULL AND created_at >= ?) AS \"created_this_week!: u32\",\n             COUNT(*) FILTER (WHERE deleted_at IS NOT NULL) AS \"deleted!: u32\"\n           FROM notes",
+  "describe": {
+    "columns": [
+      {
+        "name": "total!: u32",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": "Expression"
+      },
+      {
+        "name": "pinned!: u32",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": "Expression"
+      },
+      {
+        "name": "created_this_week!: u32",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": "Expression"
+      },
+      {
+        "name": "deleted!: u32",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "514ea8e172685c388efcc27ebbc0fc1a67c2d73fbafbf608fb21fdfc4428aa80"
+}
